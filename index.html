@@ -144,12 +144,6 @@
            background: var(--leafs2); color: #fff; font: 700 20px var(--serif); padding: 14px 26px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
   #toast.show { transform: translate(-50%, 0); }
 
-  /* Calendar */
-  .calrow { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
-  .calrow:first-child { border-top: 0; }
-  .calrow .tm { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  .calrow .ti { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .calrow.now .tm { color: var(--live); font-weight: 700; }
 
   /* Sports tab */
   .srow { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; padding: 6px; margin: 0 -6px; border-radius: 8px; border-top: 1px solid var(--line); }
@@ -282,7 +276,6 @@
 <main id="page-briefing">
   <div class="col">
     <section id="weather" title="Click for the hourly forecast, radar and alerts"><div class="title"><h2>Weather</h2><span class="sub">Bloomington, IN</span></div><div class="body"><div class="loading" style="color:#fff">Loading…</div></div></section>
-    <section id="cal" hidden style="--c: var(--nhl)"><div class="title"><h2>Today</h2><span class="sub" id="calsub">Your calendar</span></div><div class="body"></div></section>
     <section id="btown" class="grow" style="--c: var(--btown)"><div class="title"><h2>Bloomington</h2><span class="sub">Local news</span></div><div class="body"><div class="loading">Loading…</div></div></section>
   </div>
   <div class="col">
@@ -1114,99 +1107,6 @@ async function loadFx() {
   } catch {}
 }
 
-// ---------- Your calendar (ICS link(s) in calendar.txt, read by the helper) ----------
-const icsUnesc = s => s.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1");
-function icsDate(v) {
-  const m = String(v).match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/); if (!m) return new Date(NaN);
-  const [, y, mo, d, h = "0", mi = "0", s = "0", z] = m;
-  // Times with a time zone name are treated as local time, which is right for Eastern-time calendars.
-  return z ? new Date(Date.UTC(+y, mo - 1, +d, +h, +mi, +s)) : new Date(+y, mo - 1, +d, +h, +mi, +s);
-}
-function parseICS(text) {
-  const evs = []; let cur = null;
-  for (const ln of text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/)) {
-    if (ln === "BEGIN:VEVENT") { cur = { ex: [] }; continue; }
-    if (ln === "END:VEVENT") { if (cur) evs.push(cur); cur = null; continue; }
-    if (!cur) continue;
-    const i = ln.indexOf(":"); if (i < 0) continue;
-    const [name, ...params] = ln.slice(0, i).split(";"), val = ln.slice(i + 1);
-    if (name === "DTSTART") { cur.start = icsDate(val); cur.allDay = params.includes("VALUE=DATE") || /^\d{8}$/.test(val); }
-    else if (name === "DTEND") cur.end = icsDate(val);
-    else if (name === "SUMMARY") cur.title = icsUnesc(val);
-    else if (name === "LOCATION") cur.loc = icsUnesc(val);
-    else if (name === "UID") cur.uid = val;
-    else if (name === "STATUS") cur.status = val;
-    else if (name === "RRULE") cur.rrule = Object.fromEntries(val.split(";").map(x => x.split("=")));
-    else if (name === "EXDATE") val.split(",").forEach(v => cur.ex.push(icsDate(v).toDateString()));
-    else if (name === "RECURRENCE-ID") cur.recId = icsDate(val).toDateString();
-    else if (name === "DURATION") {
-      const m = val.match(/P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/) || [];
-      cur.dur = (((+m[1] || 0) * 7 + (+m[2] || 0)) * 24 * 60 + (+m[3] || 0) * 60 + (+m[4] || 0)) * 6e4;
-    }
-  }
-  for (const e of evs) if (!e.end && e.dur && e.start) e.end = new Date(+e.start + e.dur);
-  return evs;
-}
-function rruleHits(e, day) {
-  const r = e.rrule, s0 = new Date(e.start); s0.setHours(0, 0, 0, 0);
-  if (day < s0) return false;
-  if (r.UNTIL && day > icsDate(r.UNTIL)) return false;
-  const iv = +r.INTERVAL || 1, days = Math.round((day - s0) / 864e5);
-  const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"], byday = r.BYDAY ? r.BYDAY.split(",") : null;
-  switch (r.FREQ) {
-    case "DAILY": return days % iv === 0 && (!byday || byday.includes(DOW[day.getDay()])) && (!r.COUNT || days / iv < +r.COUNT);
-    case "WEEKLY": {
-      const wk = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-      const weeks = Math.round((wk(day) - wk(s0)) / (7 * 864e5));
-      return weeks % iv === 0 && (byday || [DOW[s0.getDay()]]).includes(DOW[day.getDay()]) && (!r.COUNT || weeks / iv * (byday?.length || 1) < +r.COUNT);
-    }
-    case "MONTHLY": {
-      const months = (day.getFullYear() - s0.getFullYear()) * 12 + day.getMonth() - s0.getMonth();
-      if (months % iv || (r.COUNT && months / iv >= +r.COUNT)) return false;
-      if (r.BYMONTHDAY) return r.BYMONTHDAY.split(",").map(Number).includes(day.getDate());
-      if (byday) return byday.some(b => {
-        const m = b.match(/^([+-]?\d)?(\w\w)$/); if (!m || DOW[day.getDay()] !== m[2]) return false; if (!m[1]) return true;
-        const k = +m[1], dim = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();
-        return k > 0 ? Math.ceil(day.getDate() / 7) === k : Math.ceil((dim - day.getDate() + 1) / 7) === -k;
-      });
-      return day.getDate() === s0.getDate();
-    }
-    case "YEARLY": return day.getMonth() === s0.getMonth() && day.getDate() === s0.getDate() && (day.getFullYear() - s0.getFullYear()) % iv === 0;
-  }
-  return false;
-}
-function occurrences(evs, day) {
-  const dEnd = new Date(+day + 864e5), key = day.toDateString();
-  const moved = new Set(evs.filter(e => e.recId).map(e => e.uid + "|" + e.recId));
-  const out = [];
-  for (const e of evs) {
-    if (!e.start || isNaN(e.start) || e.status === "CANCELLED") continue;
-    const len = e.end && !isNaN(e.end) ? e.end - e.start : e.allDay ? 864e5 : 0;
-    let st = null;
-    if (!e.rrule || e.recId) { if (e.start < dEnd && +e.start + Math.max(len, 1) > +day) st = e.start; }
-    else if (rruleHits(e, day) && !e.ex.includes(key) && !moved.has(e.uid + "|" + key)) { st = new Date(day); st.setHours(e.start.getHours(), e.start.getMinutes(), 0, 0); }
-    if (st) out.push({ title: e.title || "(no title)", loc: e.loc, allDay: e.allDay, start: st, end: new Date(+st + len) });
-  }
-  return out.sort((a, b) => (b.allDay - a.allDay) || (a.start - b.start));
-}
-async function loadCalendar() {
-  try {
-    const r = await fetch(helperUrl("/calendar"), { cache: "no-store" });
-    if (!r.ok) { $("cal").hidden = true; return fitAll(); }
-    const evs = parseICS(await r.text());
-    const day0 = new Date(); day0.setHours(0, 0, 0, 0);
-    let list = occurrences(evs, day0).filter(o => o.allDay || +o.end > Date.now()), label = "Today";
-    if (!list.length) { list = occurrences(evs, new Date(+day0 + 864e5)); label = "Nothing else today · Tomorrow"; }
-    const max = 4, now = Date.now();
-    const rows = list.slice(0, max).map(o => `<div class="calrow ${!o.allDay && +o.start <= now && +o.end > now ? "now" : ""}">
-      <div class="tm">${o.allDay ? "All day" : fmtTime(o.start) + (+o.end > +o.start ? "–" + fmtTime(o.end) : "")}</div>
-      <div><div class="ti">${esc(o.title)}</div>${o.loc ? `<div class="muted ti" style="font-weight:400">${esc(o.loc)}</div>` : ""}</div></div>`).join("");
-    $("calsub").textContent = label;
-    $("cal").hidden = false;
-    setBody("cal", (rows || '<div class="none">No events.</div>') + (list.length > max ? `<div class="muted">+${list.length - max} more</div>` : ""));
-  } catch { $("cal").hidden = true; fitAll(); }
-}
-
 // ---------- Leafs goal alerts (sound + Windows notification while the page is open) ----------
 let alertTimer, audioCtx; const lastLeafs = {};
 const alertsOn = () => { try { return localStorage.getItem("goalAlerts") === "1"; } catch { return false; } };
@@ -1277,7 +1177,6 @@ function loadAll() {
   pwhlStandP = pwhlSeasonP.then(pwhlStandings);
   [espnLeafsSchedP, nhlLeafsSchedP, pwhlStandP, pwhlGames].forEach(p => p.catch(() => {}));   // errors are shown by each box
   loadFx();
-  loadCalendar();
   loadLeafsSchedule(); loadLeafsLeaders(); loadAtlantic(); loadSceptres(); loadPwhlStandings(); loadIU();
   loadWeather();
   loadLeafs();
