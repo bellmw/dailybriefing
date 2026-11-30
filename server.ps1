@@ -3,9 +3,9 @@
 # (browsers block pages from reading RSS feeds on other sites directly).
 $port = 8765
 $root = $PSScriptRoot
-$allowedHosts = @('news.google.com', 'www.cbc.ca', 'bsquarebulletin.com', 'lscluster.hockeytech.com', 'site.api.espn.com', 'api-web.nhle.com')
+$allowedHosts = @('news.google.com', 'www.cbc.ca', 'bsquarebulletin.com', 'lscluster.hockeytech.com', 'site.api.espn.com', 'api-web.nhle.com', 'feeds.bbci.co.uk')
 
-$imageHosts = @('i.cbc.ca', 'storage.ghost.io', 'bsquarebulletin.com', 'radar.weather.gov')
+$imageHosts = @('i.cbc.ca', 'storage.ghost.io', 'bsquarebulletin.com', 'radar.weather.gov', 'ichef.bbci.co.uk')
 
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$port/")

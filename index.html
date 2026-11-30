@@ -15,11 +15,16 @@
     --shadow: 0 1px 2px rgba(40,30,20,.05), 0 6px 20px rgba(40,30,20,.06);
     --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
   }
+  /* Dark colours: follow Windows unless the theme button picked light or dark */
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #0e1013; --card: #171a1e; --ink: #eceae6; --muted: #8e949c; --line: #252a30; --hover: #1e2227;
+    :root:not([data-theme="light"]) { --bg: #0e1013; --card: #171a1e; --ink: #eceae6; --muted: #8e949c; --line: #252a30; --hover: #1e2227;
             --btown: #e0605a; --canada: #ff6b5e; --nhl: #6aa5ec; --pwhl: #a88bf0; --live: #ff6b5e; --win: #5fd38a;
-            --leafs: #0a2a66; --leafs2: #123f8f; --shadow: none; }
+            --leafs: #0a2a66; --leafs2: #123f8f; --shadow: none; color-scheme: dark; }
   }
+  :root[data-theme="dark"] { --bg: #0e1013; --card: #171a1e; --ink: #eceae6; --muted: #8e949c; --line: #252a30; --hover: #1e2227;
+            --btown: #e0605a; --canada: #ff6b5e; --nhl: #6aa5ec; --pwhl: #a88bf0; --live: #ff6b5e; --win: #5fd38a;
+            --leafs: #0a2a66; --leafs2: #123f8f; --shadow: none; color-scheme: dark; }
+  :root[data-theme="light"] { color-scheme: light; }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink);
@@ -249,6 +254,31 @@
   .gfoot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; }
   @media (max-width: 900px) { .gmg { grid-template-columns: 1fr; } .gh { grid-template-columns: 1fr; text-align: center; } .gt, .gt:last-child { flex-direction: row; justify-content: center; text-align: left; } }
 
+  /* News tab: four equal columns */
+  #page-news { grid-template-columns: repeat(4, 1fr); }
+
+  /* Bigger text (easier to read from across the room) */
+  body { font-size: 16px; }
+  h1 { font-size: 30px; }
+  #date, #wxchip, #fx, #updated, button { font-size: 14.5px; }
+  h2 { font-size: 14px; }
+  .title .sub { font-size: 13px; }
+  .hl { font-size: 17.5px; }
+  a.lead .hl { font-size: 19.5px; }
+  .meta { font-size: 13px; }
+  .wx-desc { font-size: 21px; } .wx-detail { font-size: 14.5px; } .wx-temp { font-size: 70px; }
+  .wx-days { font-size: 14.5px; } .wx-days .d { font-size: 13px; } .wx-days .rain { font-size: 12px; }
+  .leafs .name { font-size: 25px; } .leafs .rec { font-size: 14px; }
+  .lg .k { font-size: 12px; } .lg .v { font-size: 16.5px; } .lg .s { font-size: 13px; }
+  .game { font-size: 15px; } .team img { width: 20px; height: 20px; } .gst { font-size: 12px; }
+  .slabel { font-size: 12px; }
+  table.pt, table.ls { font-size: 15px; } table.pt th, table.ls th { font-size: 12px; }
+  .srow .so { font-size: 16px; } .srow .sd { font-size: 13px; } .srow .sd b { font-size: 15px; } .srow .st { font-size: 14.5px; } .srow .st .muted { font-size: 12.5px; }
+  a.iurow { font-size: 15.5px; } a.iurow .sd { font-size: 13.5px; } a.iurow .k { font-size: 12px; }
+  .iun { font-size: 19px; } .iul { width: 40px; height: 40px; } .iucard { padding: 8px 0; }
+  .muted { font-size: 13.5px; } .none { font-size: 14px; }
+  #themebtn { min-width: 92px; }
+
   /* Smaller screens: normal scrolling page */
   @media (max-width: 1100px), (max-height: 700px) {
     body { display: block; height: auto; }
@@ -262,13 +292,14 @@
 <body>
 <header>
   <h1>Daily Briefing</h1>
-  <nav class="tabs"><button data-tab="briefing" class="on" onclick="showTab('briefing')">Briefing</button><button data-tab="sports" onclick="showTab('sports')">Sports</button></nav>
+  <nav class="tabs"><button data-tab="briefing" class="on" onclick="showTab('briefing')">Briefing</button><button data-tab="sports" onclick="showTab('sports')">Sports</button><button data-tab="news" onclick="showTab('news')">News</button></nav>
   <div id="date"></div>
   <div id="wxchip"></div>
   <div id="fx"></div>
   <div class="spacer"></div>
   <span id="updated"></span>
   <button id="alertbtn" onclick="toggleAlerts()" title="Sound and Windows notification when the Leafs score (while this page is open)">🔕 Goal alerts off</button>
+  <button id="themebtn" onclick="cycleTheme()" title="Switch between automatic (follows Windows), light and dark">◐ Auto</button>
   <button onclick="loadAll()">Refresh</button>
 </header>
 <div id="toast"></div>
@@ -301,8 +332,16 @@
     <section id="sp-pwhlst" class="grow" style="--c: var(--pwhl)"><div class="title"><h2>PWHL standings</h2></div><div class="body"><div class="loading">Loading…</div></div></section>
   </div>
   <div class="col">
+    <section id="sp-tor" style="--c: var(--leafs2)"><div class="title"><h2>Toronto teams</h2><span class="sub">Blue Jays &amp; Raptors</span></div><div class="body"><div class="loading">Loading…</div></div></section>
     <section id="sp-iu" class="grow" style="--c: var(--btown)"><div class="title"><h2>IU Hoosiers</h2><span class="sub">Football &amp; basketball</span></div><div class="body"><div class="loading">Loading…</div></div></section>
   </div>
+</main>
+
+<main id="page-news" hidden>
+  <div class="col"><section id="news-world" class="grow" style="--c: #b80000"><div class="title"><h2>World</h2><span class="sub">BBC · calmer mix</span></div><div class="body"><div class="loading">Loading…</div></div></section></div>
+  <div class="col"><section id="news-toronto" class="grow" style="--c: var(--canada)"><div class="title"><h2>Toronto &amp; Ontario</h2><span class="sub">CBC Toronto &amp; more</span></div><div class="body"><div class="loading">Loading…</div></div></section></div>
+  <div class="col"><section id="news-iu" class="grow" style="--c: var(--btown)"><div class="title"><h2>IU campus</h2><span class="sub">Indiana Daily Student &amp; IU News</span></div><div class="body"><div class="loading">Loading…</div></div></section></div>
+  <div class="col"><section id="news-canhockey" class="grow" style="--c: var(--canada)"><div class="title"><h2>Team Canada hockey</h2><span class="sub">National teams &amp; World Juniors</span></div><div class="body"><div class="loading">Loading…</div></div></section></div>
 </main>
 
 <div id="gm" hidden><div id="gmscroll"><button class="gmx" data-close>✕ Close (Esc)</button><div id="gmbody"></div></div></div>
@@ -389,7 +428,7 @@ async function pickLead(items, window = 10) {
 }
 
 // Some news sites block their photos on other pages, so those go through the helper (smaller size for CBC).
-const IMG_RELAY = /^https:\/\/(i\.cbc\.ca|storage\.ghost\.io|bsquarebulletin\.com|radar\.weather\.gov)\//;
+const IMG_RELAY = /^https:\/\/(i\.cbc\.ca|storage\.ghost\.io|bsquarebulletin\.com|radar\.weather\.gov|ichef\.bbci\.co\.uk)\//;
 function photo(src) {
   if (/^https:\/\/i\.cbc\.ca\//.test(src) && !/Resize/.test(src)) src += (src.includes("?") ? "" : "?im=") + "Resize%3D480";
   return IMG_RELAY.test(src) ? helperUrl("/img?url=" + encodeURIComponent(src)) : src;
@@ -415,6 +454,8 @@ async function loadNews(id, feeds, { decorate } = {}) {
     const results = await Promise.allSettled(feeds.map(fetchFeed));
     let items = results.filter(r => r.status === "fulfilled").flatMap(r => r.value);
     if (!items.length && results.some(r => r.status === "rejected")) throw results.find(r => r.status === "rejected").reason;
+    // Skip junk entries (section pages like "Region", encyclopedia pages) that sometimes show up in search feeds.
+    items = items.filter(i => cleanTitle(i).length >= 20 && !/britannica|wikipedia|\bmap\b.*\bhistory\b/i.test(i.title || ""));
     items = items.filter(dedupe()).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, 20);
     if (decorate) await decorate(items);
     setBody(id, newsList(await pickLead(items)));
@@ -489,6 +530,7 @@ async function loadNhlScores() {
   try {
     const get = async d => (await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=${ymd(d)}`, { cache: "no-store" })).json()).events || [];
     const [y, t] = await Promise.all([get(new Date(Date.now() - 864e5)), get(new Date())]);
+    nhlLive = [...y, ...t].some(e => { const s = e.competitions[0].status.type.state; return s === "in" || (s === "pre" && new Date(e.date) < Date.now() + 5 * 6e4); });
     const favFirst = evs => [...evs].sort((a, b) => hasFav(b) - hasFav(a));
     const block = (label, evs) => `<div class="slabel">${label}</div>` +
       (evs.length ? `<div class="games">${favFirst(evs).map(gameCard).join("")}</div>` : '<div class="none">No games.</div>');
@@ -586,19 +628,19 @@ function pwhlCard(g, showDate) {
 async function loadPwhlScores() {
   try {
     const games = await pwhlGames;
+    pwhlLive = games.some(g => (g.GameStatus !== "1" && g.GameStatus !== "4") ||
+      (g.GameStatus === "1" && new Date(g.GameDateISO8601) < Date.now() + 5 * 6e4 && new Date(g.GameDateISO8601) > Date.now() - 4 * 36e5));
     const cutoff = Date.now() - 3 * 864e5;
     const recent = games.filter(g => g.GameStatus !== "1" && new Date(g.GameDateISO8601) > cutoff);
     const upcoming = games.filter(g => g.GameStatus === "1" && new Date(g.GameDateISO8601) > Date.now() - 6 * 36e5);
     const today = new Date().toDateString();
     const todays = upcoming.filter(g => new Date(g.GameDateISO8601).toDateString() === today);
     const rest = upcoming.filter(g => !todays.includes(g)), favNext = rest.find(isSceptres);
-    const room = Math.max(favNext ? 1 : 0, 3 - recent.length - todays.length);   // keep the box short so Canada news has room
-    const later = [...(favNext ? [favNext] : []), ...rest.filter(g => g !== favNext)].slice(0, room);
-    recent.sort((a, b) => isSceptres(b) - isSceptres(a)); todays.sort((a, b) => isSceptres(b) - isSceptres(a));
-    let html = "";
-    if (recent.length) html += `<div class="slabel">Results</div><div class="games">${recent.map(g => pwhlCard(g)).join("")}</div>`;
-    if (todays.length) html += `<div class="slabel">Today</div><div class="games">${todays.map(g => pwhlCard(g)).join("")}</div>`;
-    if (later.length) html += `<div class="slabel">Coming up</div><div class="games">${later.map(g => pwhlCard(g, true)).join("")}</div>`;
+    // One row of 3 cards so Canada news keeps its room: live/recent first, then today, then the Sceptres' next game, then others.
+    const byFav = (a, b) => isSceptres(b) - isSceptres(a);
+    const pick = [...recent.sort(byFav), ...todays.sort(byFav), ...(favNext ? [favNext] : []), ...rest.filter(g => g !== favNext)]
+      .filter((g, i, a) => a.indexOf(g) === i).slice(0, 3);
+    const html = pick.length ? `<div class="games">${pick.map(g => pwhlCard(g, rest.includes(g))).join("")}</div>` : "";
     setBody("pwhlscores", html || '<div class="none">No games scheduled in the next month.</div>');
   } catch (e) { setBody("pwhlscores", `<div class="err">Couldn't load PWHL scores: ${esc(e.message)}</div>`); }
 }
@@ -895,7 +937,18 @@ const PWHL_KEY = "key=694cfeed58c932ee&client_code=pwhl";
 const HT = "https://lscluster.hockeytech.com/feed/index.php?";
 const isSceptres = g => g.HomeID === PWHL_FAV_ID || g.VisitorID === PWHL_FAV_ID;
 const errBox = e => `<div class="err">Couldn't load: ${esc(e?.message || e)}</div>`;
-const darkMode = () => matchMedia("(prefers-color-scheme: dark)").matches;
+const darkMode = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+// Theme button: Auto (follow Windows) → Light → Dark
+function applyTheme(t) {
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  $("themebtn").textContent = t === "light" ? "☀ Light" : t === "dark" ? "☾ Dark" : "◐ Auto";
+}
+function cycleTheme() {
+  let t = ""; try { t = localStorage.getItem("theme") || ""; } catch {}
+  t = t === "" ? "light" : t === "light" ? "dark" : "";
+  try { localStorage.setItem("theme", t); } catch {}
+  applyTheme(t); loadLeafsSchedule();   // team logos have light and dark versions
+}
 // TV for an NHL-API game, US and Canada separately
 function nhlTv(g) {
   const b = g?.tvBroadcasts || [], pick = cc => [...new Set(b.filter(x => x.countryCode === cc).map(x => x.network))];
@@ -906,7 +959,7 @@ const nearGame = (games, iso) => games.find(g => Math.abs(new Date(g.startTimeUT
 
 function showTab(t) {
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  $("page-briefing").hidden = t !== "briefing"; $("page-sports").hidden = t !== "sports";
+  ["briefing", "sports", "news"].forEach(p => $("page-" + p).hidden = t !== p);
   try { localStorage.setItem("tab", t); } catch {}
   fitAll();
 }
@@ -1024,18 +1077,20 @@ async function loadSceptres() {
 }
 
 // ----- IU Hoosiers football and basketball -----
-const IU_SPORTS = [["football/college-football", "Football"], ["basketball/mens-college-basketball", "Men's Basketball"], ["basketball/womens-college-basketball", "Women's Basketball"]];
-async function iuCard([path, label]) {
+const IU_SPORTS = [["football/college-football", "Football", "84"], ["basketball/mens-college-basketball", "Men's Basketball", "84"], ["basketball/womens-college-basketball", "Women's Basketball", "84"]];
+const TORONTO_TEAMS = [["baseball/mlb", "Blue Jays", "tor", "Off-season · spring training starts in February"], ["basketball/nba", "Raptors", "tor"]];
+async function iuCard([path, label, team = "84", offNote = "No upcoming games scheduled."]) {
   try {
-    const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/teams/84/schedule`;
+    const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/teams/${team}/schedule`;
     const j = await getJson(url);
+    const myId = String(j.team?.id || team);
     let evs = j.events || [];
     let next = evs.find(e => !e.competitions[0].status.type.completed);
     if (!next && /football/.test(path)) {   // bowl / playoff games are listed as postseason
       try { const p = await getJson(url + "?seasontype=3"); evs = [...evs, ...(p.events || [])]; next = (p.events || []).find(e => !e.competitions[0].status.type.completed); } catch {}
     }
     const done = evs.filter(e => e.competitions[0].status.type.completed), last = done[done.length - 1];
-    const side = e => { const c = e.competitions[0].competitors, us = c.find(x => x.id === "84" || x.team?.id === "84"); return { us, them: c.find(x => x !== us) }; };
+    const side = e => { const c = e.competitions[0].competitors, us = c.find(x => x.id === myId || x.team?.id === myId); return { us, them: c.find(x => x !== us) }; };
     const rank = r => r?.current && r.current <= 25 ? `<span class="rk">#${r.current}</span>` : "";
     const myRank = (next && side(next).us?.curatedRank) || (last && side(last).us?.curatedRank);
     const scoreOf = c => c?.score?.displayValue ?? c?.score ?? "";
@@ -1052,12 +1107,43 @@ async function iuCard([path, label]) {
         <span class="so">${home ? "vs" : "@"} ${rank(them?.curatedRank)}${imgOk(tl, "hs")}${esc(them?.team?.shortDisplayName || them?.team?.displayName || "")}</span><span class="sr">${right}</span></a>`;
     };
     const t = j.team || {};
-    return `<div class="iucard"><div class="iuh">${imgOk(t.logo || "https://a.espncdn.com/i/teamlogos/ncaa/500/84.png", "iul")}
+    const logo = t.logo || t.logos?.[0]?.href || (team === "84" ? "https://a.espncdn.com/i/teamlogos/ncaa/500/84.png" : "");
+    return `<div class="iucard"><div class="iuh">${imgOk(logo, "iul")}
       <div><div class="iun">${rank(myRank)}${label}</div><div class="muted">${esc([t.recordSummary, t.standingSummary].filter(Boolean).join(" · "))}</div></div></div>
-      ${last ? row(last, "Last") : ""}${next ? row(next, "Next") : '<div class="muted" style="padding:4px 0">No upcoming games scheduled.</div>'}</div>`;
+      ${last ? row(last, "Last") : ""}${next ? row(next, "Next") : `<div class="muted" style="padding:4px 0">${esc(offNote)}</div>`}</div>`;
   } catch (e) { return `<div class="iucard"><b>${label}</b>${errBox(e)}</div>`; }
 }
 async function loadIU() { setBody("sp-iu", (await Promise.all(IU_SPORTS.map(iuCard))).join("")); }
+async function loadTorontoTeams() { setBody("sp-tor", (await Promise.all(TORONTO_TEAMS.map(iuCard))).join("")); }
+
+// ---------- News tab: BBC world (calmer mix), Toronto & Ontario, IU campus, Team Canada hockey ----------
+const BBC = [["world", "WORLD"], ["business", "BUSINESS"], ["science_and_environment", "SCIENCE"], ["technology", "TECH"]];
+// Headlines about violence and tragedy are left out of the world box; everything else is shown as reported.
+const GRIM = /\b(kill(s|ed|ing|er)?|dead|death|deaths|dies|died|dying|murder\w*|shoot\w*|shot|massacre\w*|bomb\w*|stab\w*|rape\w*|abuse\w*|genocide|famine|terror\w*|hostage\w*|suicide|tortur\w*|execut(ed|ion)\w*|air ?strikes?|war crimes?|missiles?|drone strikes?|bodies|corpses?|slaughter\w*|atrocit\w*|attack(s|ed|er)?|wounded|injured|victims?|casualt\w*|explosion|blast|crash(es|ed)?|disaster|tragedy|mourn\w*|funeral|grief|starv\w*)\b/i;
+async function loadWorld() {
+  try {
+    const feeds = await Promise.allSettled(BBC.map(([s]) => fetchFeed(`https://feeds.bbci.co.uk/news/${s}/rss.xml`)));
+    let hidden = 0; const seen = dedupe();
+    const lists = feeds.map((r, k) => (r.status === "fulfilled" ? r.value : []).filter(i => {
+      i.tagText = BBC[k][1]; i.source = "BBC";
+      if (i.image) i.image = i.image.replace("/standard/240/", "/standard/480/");
+      if (GRIM.test(i.title || "")) { hidden++; return false; }
+      return seen(i);
+    }).sort((a, b) => b.date - a.date));
+    if (!lists.some(l => l.length)) throw new Error("no stories");
+    // Interleave sections so the box isn't all one topic: world, business, world, science, tech, ...
+    const order = [0, 1, 0, 2, 3], out = [];
+    for (let n = 0; out.length < 24 && lists.some(l => l.length); n++) { const l = lists[order[n % order.length]]; if (l.length) out.push(l.shift()); }
+    const lead = out.find(i => i.image); if (lead) { lead.isLead = true; out.splice(out.indexOf(lead), 1); out.unshift(lead); }
+    setBody("news-world", newsList(out) + (hidden ? `<div class="muted" style="margin-top:6px">${hidden} stories about violence or tragedy not shown.</div>` : ""));
+  } catch (e) { setBody("news-world", errBox(e)); }
+}
+function loadNewsTab() {
+  loadWorld();
+  loadNews("news-toronto", ["https://www.cbc.ca/webfeed/rss/rss-canada-toronto"]);
+  loadNews("news-iu", [gnews("site:idsnews.com OR site:news.iu.edu OR \"IU Bloomington\"")]);
+  loadNews("news-canhockey", [gnews('"Team Canada" hockey OR "Hockey Canada" OR "World Juniors" OR "Canadian women\'s hockey"')]);
+}
 
 // ---------- Weather detail: hourly forecast, radar, alerts ----------
 async function weatherDetail() {
@@ -1159,6 +1245,17 @@ async function checkGoals() {
   } catch {}
 }
 
+// ---------- Live scores: refresh every minute while an NHL or PWHL game is on ----------
+let nhlLive = false, pwhlLive = false;
+setInterval(() => {
+  if (document.hidden) return;
+  if (nhlLive) { loadNhlScores(); loadLeafs(); }
+  if (pwhlLive) {
+    pwhlGames = fetchText(PWHL_FEED).then(t => JSON.parse(t).SiteKit.Scorebar || []); pwhlGames.catch(() => {});
+    loadPwhlScores(); loadSceptres();
+  }
+}, 60e3);
+
 // ---------- Auto-refresh every 15 minutes ----------
 let lastLoad = 0;
 const stale = () => Date.now() - lastLoad > 15 * 60e3;
@@ -1177,7 +1274,8 @@ function loadAll() {
   pwhlStandP = pwhlSeasonP.then(pwhlStandings);
   [espnLeafsSchedP, nhlLeafsSchedP, pwhlStandP, pwhlGames].forEach(p => p.catch(() => {}));   // errors are shown by each box
   loadFx();
-  loadLeafsSchedule(); loadLeafsLeaders(); loadAtlantic(); loadSceptres(); loadPwhlStandings(); loadIU();
+  loadLeafsSchedule(); loadLeafsLeaders(); loadAtlantic(); loadSceptres(); loadPwhlStandings(); loadIU(); loadTorontoTeams();
+  loadNewsTab();
   loadWeather();
   loadLeafs();
   loadNhlScores();
@@ -1189,7 +1287,8 @@ function loadAll() {
 }
 
 setAlertsBtn(); startAlerts();
-try { const t = localStorage.getItem("tab"); if (t === "sports") showTab(t); } catch {}
+try { applyTheme(localStorage.getItem("theme") || ""); } catch {}
+try { const t = localStorage.getItem("tab"); if (t === "sports" || t === "news") showTab(t); } catch {}
 
 // Opened straight from disk? Hop over to the helper's copy if it's running.
 if (location.protocol === "file:") {
