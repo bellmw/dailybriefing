@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2efe9; --card: #fffdf9; --ink: #1b1d20; --muted: #6d727a; --line: #e8e3da; --hover: #f5f1ea;
+    --btown: #990000; --canada: #d52b1e; --nhl: #2b6cb0; --pwhl: #6b46c1; --live: #d52b1e; --win: #1b7f3b;
+    --leafs: #00205b; --leafs2: #0b3a8c;
+    --shadow: 0 1px 2px rgba(40,30,20,.05), 0 6px 20px rgba(40,30,20,.06);
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e1013; --card: #171a1e; --ink: #eceae6; --muted: #8e949c; --line: #252a30; --hover: #1e2227;
+            --btown: #e0605a; --canada: #ff6b5e; --nhl: #6aa5ec; --pwhl: #a88bf0; --live: #ff6b5e; --win: #5fd38a;
+            --leafs: #0a2a66; --leafs2: #123f8f; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+         display: flex; flex-direction: column; }
+  img { display: block; }
+
+  /* Header */
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px 12px; }
+  h1 { margin: 0; font: 700 28px/1 var(--serif); letter-spacing: -0.01em; }
+  #date { font-size: 15px; color: var(--muted); }
+  #wxchip { font-size: 14px; background: var(--card); box-shadow: var(--shadow); border-radius: 999px; padding: 4px 12px; }
+  #wxchip:empty { display: none; }
+  .spacer { flex: 1; }
+  #updated { font-size: 13px; color: var(--muted); }
+  button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+           border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  button:hover { background: var(--hover); }
+
+  /* Grid */
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 18px; padding: 0 24px 20px; }
+  .col { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+  section { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 18px;
+            display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  section.grow { flex: 1; }
+  .title { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .title::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--c); }
+  h2 { margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .title .sub { font-size: 12px; color: var(--muted); }
+  .body { min-height: 0; flex: 1; overflow: hidden; }
+
+  /* News */
+  a.lead { display: flex; gap: 14px; color: inherit; text-decoration: none; padding-bottom: 12px; margin-bottom: 2px;
+           border-bottom: 1px solid var(--line); }
+  a.lead .ph { width: 36%; max-width: 170px; aspect-ratio: 16 / 10; flex: none; border-radius: 10px; overflow: hidden; background: var(--hover); }
+  a.lead .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  a.lead:hover .ph img { transform: scale(1.04); }
+  a.lead .hl { font-size: 17px; line-height: 1.25; -webkit-line-clamp: 3; }
+  a.lead:hover .hl { text-decoration: underline; text-underline-offset: 3px; }
+  ul.news { list-style: none; margin: 0; padding: 0; }
+  ul.news li { border-top: 1px solid var(--line); }
+  ul.news li:first-child { border-top: 0; }
+  ul.news a { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; margin: 0 -6px; border-radius: 8px;
+              color: inherit; text-decoration: none; }
+  ul.news a:hover { background: var(--hover); }
+  ul.news .ico { width: 22px; height: 22px; flex: none; margin-top: 1px; object-fit: contain; }
+  .hl { font: 600 15.5px/1.3 var(--serif);
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .err { color: var(--live); font-size: 13px; }
+  .loading { color: var(--muted); font-size: 13px; }
+  .tag { display: inline-block; font: 700 10px/1.6 "Segoe UI", sans-serif; letter-spacing: .04em; color: #fff;
+         background: var(--leafs2); border-radius: 4px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; }
+
+  /* Weather: background follows the sky */
+  #weather { color: #fff; padding: 16px 20px; transition: background .4s;
+             background: linear-gradient(160deg, #3d8ee0, #79b8f0); }
+  #weather.clear-day  { background: linear-gradient(160deg, #2f86de 0%, #6fb5f2 60%, #a9d4f7 100%); }
+  #weather.cloud-day  { background: linear-gradient(160deg, #6c7f95 0%, #95a6b8 100%); }
+  #weather.rain       { background: linear-gradient(160deg, #3d4f66 0%, #637a93 100%); }
+  #weather.snow       { background: linear-gradient(160deg, #7f93ab 0%, #c3d0de 100%); }
+  #weather.storm      { background: linear-gradient(160deg, #262c3d 0%, #4a4f6e 100%); }
+  #weather.night      { background: linear-gradient(160deg, #0d1b3a 0%, #24366a 100%); }
+  #weather .title::before { background: rgba(255,255,255,.85); }
+  #weather .title .sub, #weather .wx-detail, #weather .d, #weather .lo { color: rgba(255,255,255,.82); }
+  .wx-now { display: flex; align-items: center; gap: 14px; text-shadow: 0 1px 8px rgba(0,0,0,.15); }
+  .wx-icon { font-size: 64px; line-height: 1; filter: drop-shadow(0 3px 8px rgba(0,0,0,.2)); }
+  .wx-temp { font-size: 64px; font-weight: 300; line-height: 1; letter-spacing: -0.04em; }
+  .wx-desc { font-size: 19px; font-weight: 600; }
+  .wx-detail { font-size: 13px; }
+  .wx-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px;
+             background: rgba(255,255,255,.14); border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 13px; }
+  .wx-days .d { font-size: 12px; }
+  .wx-days .ic { font-size: 24px; margin: 3px 0; }
+  .wx-days .rain { font-size: 11px; font-weight: 600; }
+  .alert { margin-top: 10px; padding: 7px 10px; border-radius: 8px; font-size: 13px; background: rgba(180,20,20,.55); }
+
+  /* Maple Leafs banner */
+  #leafs { color: #fff; background: radial-gradient(120% 140% at 0% 0%, var(--leafs2) 0%, var(--leafs) 70%); padding: 14px 18px; }
+  .leafs { display: flex; align-items: center; gap: 16px; }
+  .leafs > img { width: 78px; height: 78px; filter: drop-shadow(0 3px 10px rgba(0,0,0,.35)); }
+  .leafs .name { font: 700 23px/1.1 var(--serif); white-space: nowrap; }
+  .leafs .rec { font-size: 13px; color: rgba(255,255,255,.8); margin-top: 3px; }
+  .leafs .rec b { color: #fff; }
+  .leafs .games2 { margin-left: auto; display: flex; gap: 10px; }
+  .lg { background: rgba(255,255,255,.12); border-radius: 12px; padding: 8px 12px; min-width: 165px; }
+  .lg .k { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .07em; }
+  .lg .v { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .lg .v img { width: 22px; height: 22px; }
+  .lg .s { font-size: 12px; color: rgba(255,255,255,.75); }
+  .pill { font-size: 11px; font-weight: 800; border-radius: 4px; padding: 0 5px; color: #fff; }
+  .pill.W { background: #2e9e57; } .pill.L { background: #d0453a; }
+
+  /* Scores */
+  .slabel { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 2px 0 6px; }
+  .slabel:not(:first-child) { margin-top: 12px; }
+  .games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #nhlscores .games { grid-template-columns: repeat(4, 1fr); }
+  .game { background: var(--hover); border-radius: 10px; padding: 6px 9px; font-size: 13.5px; }
+  .game.fav { box-shadow: inset 0 0 0 2px var(--leafs2); background: color-mix(in srgb, var(--leafs2) 10%, var(--hover)); }
+  .team { display: flex; align-items: center; gap: 6px; }
+  .team img { width: 18px; height: 18px; }
+  .team .ab { flex: 1; }
+  .team .sc { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .team.lose { color: var(--muted); }
+  .team.win { font-weight: 700; }
+  .gst { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gst.live { color: var(--live); font-weight: 700; }
+  .none { font-size: 13px; color: var(--muted); }
+
+  /* Clickable games */
+  .game[data-nhl], .game[data-pwhl], .lg.clk { cursor: pointer; }
+  .game[data-nhl]:hover, .game[data-pwhl]:hover { background: color-mix(in srgb, var(--nhl) 14%, var(--hover)); }
+  .lg.clk:hover { background: rgba(255,255,255,.22); }
+  .lg .more { text-transform: none; letter-spacing: 0; font-weight: 600; opacity: .8; }
+
+  /* Game deep dive */
+  :root { --ca: #4d8fe0; --cb: #e8913a; }
+  #gm { position: fixed; inset: 0; z-index: 50; background: rgba(8,10,14,.66); backdrop-filter: blur(3px);
+        display: flex; align-items: center; justify-content: center; }
+  #gm[hidden] { display: none; }
+  #gmscroll { width: min(1240px, 96vw); max-height: 94vh; overflow: auto; background: var(--bg); border-radius: 18px;
+              padding: 16px 20px 20px; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .gmx { position: sticky; top: 0; float: right; z-index: 3; }
+  .gh { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; color: #fff; border-radius: 16px;
+        padding: 18px 28px; background: radial-gradient(120% 160% at 50% 0%, #1f3f78 0%, #0c1830 75%); }
+  .gt { display: flex; align-items: center; gap: 14px; }
+  .gt:last-child { flex-direction: row-reverse; text-align: right; }
+  .gt img { width: 72px; height: 72px; filter: drop-shadow(0 3px 10px rgba(0,0,0,.4)); }
+  .gn { font: 700 22px/1.15 var(--serif); }
+  .gr { font-size: 13px; opacity: .75; }
+  .gs { text-align: center; font: 700 52px/1 var(--serif); letter-spacing: .02em; }
+  .gs .dash { opacity: .5; margin: 0 14px; font-weight: 400; }
+  .gs .w { color: #fff; } .gs span:not(.w):not(.dash) { opacity: .6; }
+  .gstat { font: 600 14px "Segoe UI", sans-serif; letter-spacing: .05em; text-transform: uppercase; margin-top: 8px; opacity: .85; }
+  .gstat.live { color: #ff8a80; opacity: 1; }
+  .gtime { font: 700 38px/1 var(--serif); }
+  .gmeta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); padding: 8px 4px 2px; }
+  .story { margin: 10px 0 0; padding: 10px 14px; border-left: 4px solid var(--leafs2); background: var(--card); border-radius: 0 10px 10px 0; font-size: 14px; }
+  .story b { font-family: var(--serif); font-size: 16px; }
+  .gmg { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+  .gmg > div { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .card { background: var(--card); border-radius: 14px; padding: 12px 16px; box-shadow: var(--shadow); min-width: 0; }
+  .card h3 img { width: 22px; height: 22px; display: inline-block; vertical-align: -6px; margin-right: 4px; }
+  .card h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .ev { display: grid; grid-template-columns: 56px 26px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+  .ev:first-of-type { border-top: 0; }
+  .ev .when { font-size: 12px; color: var(--muted); line-height: 1.25; }
+  .ev .tl { width: 24px; height: 24px; }
+  .ev .who b { font-weight: 700; }
+  .ev .sc { font: 700 15px var(--serif); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .chip { display: inline-block; font: 700 10px/1.6 "Segoe UI", sans-serif; border-radius: 4px; padding: 0 5px; margin-left: 4px; color: #fff; background: #6a7380; vertical-align: 1px; }
+  .chip.pp { background: #2e9e57; } .chip.sh { background: #c27a1a; } .chip.en { background: #6b46c1; } .chip.gw { background: #b3261e; }
+  .sbh { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+  .sbh i, .sbk i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .sb { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 8px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+  .sb .r { text-align: right; }
+  .sb .lead { font-weight: 700; }
+  .sb .lab { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .sb .bar { display: flex; gap: 3px; height: 7px; } .sb .bar i { display: block; border-radius: 4px; min-width: 2px; }
+  table.ls, table.pt { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  table.ls th, table.pt th { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; text-align: center; padding: 3px 5px; }
+  table.ls td, table.pt td { text-align: center; padding: 5px; border-top: 1px solid var(--line); }
+  table.ls td:first-child, table.pt td:first-child, table.pt th:first-child, table.ls th:first-child { text-align: left; }
+  table.ls td.tot { font-weight: 800; }
+  table.ls td img { width: 18px; height: 18px; display: inline-block; vertical-align: -4px; margin-right: 6px; }
+  table.pt tr.pts td { font-weight: 700; } table.pt td.d { color: var(--muted); font-weight: 400; }
+  .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .maps svg { width: 100%; height: auto; }
+  .maps .mt { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+  .sbk { font-size: 12px; color: var(--muted); display: flex; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
+  .gfoot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; }
+  @media (max-width: 900px) { .gmg { grid-template-columns: 1fr; } .gh { grid-template-columns: 1fr; text-align: center; } .gt, .gt:last-child { flex-direction: row; justify-content: center; text-align: left; } }
+
+  /* Smaller screens: normal scrolling page */
+  @media (max-width: 1100px), (max-height: 700px) {
+    body { display: block; height: auto; }
+    main { grid-template-columns: 1fr; }
+    section, .body { overflow: visible; }
+    .games, #nhlscores .games { grid-template-columns: repeat(2, 1fr); }
+    .leafs { flex-wrap: wrap; } .leafs .games2 { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Daily Briefing</h1>
+  <div id="date"></div>
+  <div id="wxchip"></div>
+  <div class="spacer"></div>
+  <span id="updated"></span>
+  <button onclick="loadAll()">Refresh</button>
+</header>
+
+<main>
+  <div class="col">
+    <section id="weather"><div class="title"><h2>Weather</h2><span class="sub">Bloomington, IN</span></div><div class="body"><div class="loading" style="color:#fff">Loading…</div></div></section>
+    <section id="btown" class="grow" style="--c: var(--btown)"><div class="title"><h2>Bloomington</h2><span class="sub">Local news</span></div><div class="body"><div class="loading">Loading…</div></div></section>
+  </div>
+  <div class="col">
+    <section id="leafs"><div class="body"><div class="loading" style="color:#fff">Loading Maple Leafs…</div></div></section>
+    <section id="nhlscores" style="--c: var(--nhl)"><div class="title"><h2>NHL Scores</h2></div><div class="body"><div class="loading">Loading…</div></div></section>
+    <section id="nhlnews" class="grow" style="--c: var(--leafs2)"><div class="title"><h2>Leafs &amp; NHL News</h2></div><div class="body"><div class="loading">Loading…</div></div></section>
+  </div>
+  <div class="col">
+    <section id="canada" class="grow" style="--c: var(--canada)"><div class="title"><h2>Canada</h2><span class="sub">CBC News</span></div><div class="body"><div class="loading">Loading…</div></div></section>
+    <section id="pwhlscores" style="--c: var(--pwhl)"><div class="title"><h2>PWHL Scores</h2></div><div class="body"><div class="loading">Loading…</div></div></section>
+    <section id="pwhl" class="grow" style="--c: var(--pwhl)"><div class="title"><h2>PWHL News</h2></div><div class="body"><div class="loading">Loading…</div></div></section>
+  </div>
+</main>
+
+<div id="gm" hidden><div id="gmscroll"><button class="gmx" data-close>✕ Close (Esc)</button><div id="gmbody"></div></div></div>
+
+<script>
+const LAT = 39.1653, LON = -86.5264;   // Bloomington, Indiana
+const HELPER = "http://localhost:8765";
+const FAV = "TOR";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const helperUrl = p => (location.origin === HELPER ? "" : HELPER) + p;
+function setBody(id, html) { $(id).querySelector(".body").innerHTML = html; fitAll(); }
+function ago(d) {
+  const m = Math.round((Date.now() - d) / 60000);
+  if (isNaN(m)) return "";
+  if (m < 60) return Math.max(m, 1) + " min ago";
+  if (m < 1440) return Math.round(m / 60) + " hr ago";
+  return Math.round(m / 1440) + " d ago";
+}
+const fmtDay = d => d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+const fmtTime = d => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+// Show only as many headlines as fit in each box, so the page never needs scrolling.
+function fitAll() {
+  if (matchMedia("(max-width: 1100px), (max-height: 700px)").matches) {
+    document.querySelectorAll("ul.news li").forEach(li => li.hidden = false); return;
+  }
+  document.querySelectorAll("section .body").forEach(body => {
+    const lis = [...body.querySelectorAll("ul.news li")];
+    lis.forEach(li => li.hidden = false);
+    for (let i = lis.length - 1; i >= 0 && body.scrollHeight > body.clientHeight + 1; i--) lis[i].hidden = true;
+  });
+}
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(fitAll, 100); });
+
+// ---------- Feeds ----------
+async function fetchText(url) {
+  const tries = [
+    helperUrl("/proxy?url=" + encodeURIComponent(url)),
+    "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+    "https://corsproxy.io/?url=" + encodeURIComponent(url)
+  ];
+  let lastErr;
+  for (const t of tries) {
+    try { const r = await fetch(t, { cache: "no-store" }); if (r.ok) return await r.text(); lastErr = r.status; }
+    catch (e) { lastErr = e; }
+  }
+  throw new Error("could not load feed (" + lastErr + ")");
+}
+async function fetchFeed(url) {
+  const xml = new DOMParser().parseFromString(await fetchText(url), "text/xml");
+  return [...xml.querySelectorAll("item")].map(it => {
+    const desc = it.querySelector("description")?.textContent || "";
+    const media = [...it.getElementsByTagName("*")].find(n => /^(media:content|media:thumbnail|enclosure)$/.test(n.nodeName) && n.getAttribute("url"));
+    const link = it.querySelector("link")?.textContent?.trim();
+    return {
+      title: it.querySelector("title")?.textContent?.trim(),
+      link,
+      date: new Date(it.querySelector("pubDate")?.textContent || ""),
+      source: it.querySelector("source")?.textContent?.trim() || "",
+      image: media?.getAttribute("url") || desc.match(/<img[^>]+src=['"]([^'"]+)/i)?.[1] || "",
+      og: /bsquarebulletin\.com/.test(link || "")   // page has a share image we can look up
+    };
+  });
+}
+const gnews = q => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:2d") + "&hl=en-US&gl=US&ceid=US:en";
+const cleanTitle = i => { const t = i.title || "", s = i.source; return s && t.endsWith(" - " + s) ? t.slice(0, -(s.length + 3)) : t; };
+const dedupe = () => { const seen = new Set(); return i => {
+  const k = (i.title || "").replace(/ - [^-]+$/, "").toLowerCase().slice(0, 50);
+  if (seen.has(k)) return false; seen.add(k); return true; }; };
+
+// Move the newest story that has (or can get) a photo to the top as the lead.
+async function pickLead(items, window = 10) {
+  const idx = items.slice(0, window).findIndex(i => i.image || i.og);
+  if (idx < 0) return items;
+  const lead = items[idx];
+  if (!lead.image && lead.og) {
+    try { lead.image = (await (await fetch(helperUrl("/ogimage?url=" + encodeURIComponent(lead.link)))).text()).trim(); } catch {}
+  }
+  if (!lead.image) return items;
+  lead.isLead = true;
+  return [lead, ...items.filter(i => i !== lead)];
+}
+
+// Some news sites block their photos on other pages, so those go through the helper (smaller size for CBC).
+const IMG_RELAY = /^https:\/\/(i\.cbc\.ca|storage\.ghost\.io|bsquarebulletin\.com)\//;
+function photo(src) {
+  if (/^https:\/\/i\.cbc\.ca\//.test(src) && !/Resize/.test(src)) src += (src.includes("?") ? "" : "?im=") + "Resize%3D480";
+  return IMG_RELAY.test(src) ? helperUrl("/img?url=" + encodeURIComponent(src)) : src;
+}
+function newsList(items) {
+  if (!items.length) return '<div class="none">No recent stories.</div>';
+  const meta = i => esc([i.source, isNaN(i.date) ? "" : ago(i.date)].filter(Boolean).join(" · "));
+  const tag = i => i.leafs ? '<span class="tag">LEAFS</span>' : "";
+  let html = "", rest = items;
+  if (items[0].isLead) {
+    const l = items[0]; rest = items.slice(1);
+    html += `<a class="lead" href="${esc(l.link)}" target="_blank" rel="noopener">
+      <div class="ph"><img src="${esc(photo(l.image))}" alt="" loading="lazy" onerror="this.closest('.ph').remove()"></div>
+      <div><div class="hl">${tag(l)}${esc(cleanTitle(l))}</div><div class="meta">${meta(l)}</div></div></a>`;
+  }
+  html += '<ul class="news">' + rest.map(i => `<li><a href="${esc(i.link)}" target="_blank" rel="noopener">
+      ${i.icon ? `<img class="ico" src="${esc(i.icon)}" alt="" onerror="this.remove()">` : ""}
+      <div><div class="hl">${tag(i)}${esc(cleanTitle(i))}</div><div class="meta">${meta(i)}</div></div></a></li>`).join("") + "</ul>";
+  return html;
+}
+async function loadNews(id, feeds, { decorate } = {}) {
+  try {
+    const results = await Promise.allSettled(feeds.map(fetchFeed));
+    let items = results.filter(r => r.status === "fulfilled").flatMap(r => r.value);
+    if (!items.length && results.some(r => r.status === "rejected")) throw results.find(r => r.status === "rejected").reason;
+    items = items.filter(dedupe()).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, 20);
+    if (decorate) await decorate(items);
+    setBody(id, newsList(await pickLead(items)));
+  } catch (e) { setBody(id, `<div class="err">Couldn't load: ${esc(e.message)}</div>`); }
+}
+
+// ---------- Weather (Open-Meteo + National Weather Service alerts) ----------
+const WX = {0:["Clear","☀️"],1:["Mostly clear","🌤️"],2:["Partly cloudy","⛅"],3:["Overcast","☁️"],45:["Fog","🌫️"],48:["Freezing fog","🌫️"],
+  51:["Light drizzle","🌦️"],53:["Drizzle","🌦️"],55:["Heavy drizzle","🌧️"],56:["Freezing drizzle","🌧️"],57:["Freezing drizzle","🌧️"],
+  61:["Light rain","🌦️"],63:["Rain","🌧️"],65:["Heavy rain","🌧️"],66:["Freezing rain","🌧️"],67:["Freezing rain","🌧️"],
+  71:["Light snow","🌨️"],73:["Snow","🌨️"],75:["Heavy snow","❄️"],77:["Snow grains","🌨️"],80:["Showers","🌦️"],81:["Showers","🌧️"],
+  82:["Heavy showers","⛈️"],85:["Snow showers","🌨️"],86:["Snow showers","❄️"],95:["Thunderstorm","⛈️"],96:["Thunderstorm, hail","⛈️"],99:["Thunderstorm, hail","⛈️"]};
+function skyClass(code, isDay) {
+  if (code >= 95) return "storm";
+  if (!isDay) return "night";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if (code >= 51) return "rain";
+  if (code >= 2) return "cloud-day";
+  return "clear-day";
+}
+async function loadWeather() {
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}` +
+      `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset` +
+      `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FIndiana%2FIndianapolis&forecast_days=7`;
+    const d = await (await fetch(u, { cache: "no-store" })).json();
+    const c = d.current, w = WX[c.weather_code] || ["", ""], r = Math.round;
+    const icon = !c.is_day && c.weather_code <= 2 ? "🌙" : w[1];
+    $("weather").className = skyClass(c.weather_code, c.is_day);
+    $("wxchip").textContent = `${icon} ${r(c.temperature_2m)}° ${w[0].toLowerCase()} in Bloomington`;
+    let html = `<div class="wx-now"><div class="wx-icon">${icon}</div><div class="wx-temp">${r(c.temperature_2m)}°</div>
+      <div><div class="wx-desc">${w[0]}</div>
+      <div class="wx-detail">High ${r(d.daily.temperature_2m_max[0])}° · Low ${r(d.daily.temperature_2m_min[0])}° · Feels ${r(c.apparent_temperature)}°</div>
+      <div class="wx-detail">Wind ${r(c.wind_speed_10m)} mph · Humidity ${c.relative_humidity_2m}%</div>
+      <div class="wx-detail">Sunrise ${fmtTime(new Date(d.daily.sunrise[0]))} · Sunset ${fmtTime(new Date(d.daily.sunset[0]))}</div></div></div>
+      <div class="wx-days">`;
+    d.daily.time.forEach((day, i) => {
+      const dw = WX[d.daily.weather_code[i]] || ["", ""];
+      const name = i === 0 ? "Today" : new Date(day + "T12:00").toLocaleDateString([], { weekday: "short" });
+      const rain = d.daily.precipitation_probability_max[i] ?? 0;
+      html += `<div><div class="d">${name}</div><div class="ic" title="${dw[0]}">${dw[1]}</div>
+        <div><b>${r(d.daily.temperature_2m_max[i])}°</b> <span class="lo">${r(d.daily.temperature_2m_min[i])}°</span></div>
+        <div class="rain">${rain >= 20 ? "💧" + rain + "%" : "&nbsp;"}</div></div>`;
+    });
+    html += "</div>";
+    try {
+      const a = await (await fetch(`https://api.weather.gov/alerts/active?point=${LAT},${LON}`, { headers: { Accept: "application/geo+json" } })).json();
+      for (const f of (a.features || []).slice(0, 2)) html += `<div class="alert">⚠️ <b>${esc(f.properties.event)}</b></div>`;
+    } catch {}
+    setBody("weather", html);
+  } catch (e) { setBody("weather", `<div class="err" style="color:#fff">Couldn't load weather: ${esc(e.message)}</div>`); }
+}
+
+// ---------- NHL (ESPN) ----------
+const ymd = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+const hasFav = ev => ev.competitions[0].competitors.some(t => t.team.abbreviation === FAV);
+function gameCard(ev) {
+  const comp = ev.competitions[0], st = comp.status.type;
+  const teams = [...comp.competitors].sort((a, b) => (a.homeAway === "away" ? -1 : 1));
+  const rows = teams.map(t => {
+    const cls = st.completed ? (t.winner ? "win" : "lose") : "";
+    return `<div class="team ${cls}">${t.team.logo ? `<img src="${esc(t.team.logo)}" alt="">` : ""}
+      <span class="ab">${esc(t.team.abbreviation)}</span><span class="sc">${st.state === "pre" ? "" : esc(t.score)}</span></div>`;
+  }).join("");
+  const status = st.state === "pre"
+    ? fmtTime(new Date(ev.date)) + (comp.broadcasts?.[0]?.names?.length ? " · " + comp.broadcasts[0].names[0] : "")
+    : st.shortDetail;
+  return `<div class="game ${hasFav(ev) ? "fav" : ""}" data-nhl="${esc(ev.id)}" title="Click for game details">${rows}<div class="gst ${st.state === "in" ? "live" : ""}">${esc(status)}</div></div>`;
+}
+async function loadNhlScores() {
+  try {
+    const get = async d => (await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=${ymd(d)}`, { cache: "no-store" })).json()).events || [];
+    const [y, t] = await Promise.all([get(new Date(Date.now() - 864e5)), get(new Date())]);
+    const favFirst = evs => [...evs].sort((a, b) => hasFav(b) - hasFav(a));
+    const block = (label, evs) => `<div class="slabel">${label}</div>` +
+      (evs.length ? `<div class="games">${favFirst(evs).map(gameCard).join("")}</div>` : '<div class="none">No games.</div>');
+    setBody("nhlscores", block("Today", t) + block("Last night", y));
+  } catch (e) { setBody("nhlscores", `<div class="err">Couldn't load scores: ${esc(e.message)}</div>`); }
+}
+
+async function loadLeafs() {
+  try {
+    const base = "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/tor";
+    const [team, sched] = await Promise.all([
+      fetchText(base).then(JSON.parse),   // this endpoint blocks direct browser access, so it goes via the helper
+      fetch(base + "/schedule", { cache: "no-store" }).then(r => r.json())
+    ]);
+    const t = team.team, st = Object.fromEntries((t.record?.items?.[0]?.stats || []).map(s => [s.name, s.value]));
+    const streak = st.streak ? (st.streak > 0 ? "W" : "L") + Math.abs(st.streak) : "";
+    const evs = sched.events || [];
+    const last = evs.filter(e => e.competitions[0].status.type.completed).pop();
+    const next = evs.find(e => !e.competitions[0].status.type.completed);
+    const sides = e => {
+      const c = e.competitions[0].competitors, us = c.find(x => x.team.abbreviation === FAV), them = c.find(x => x !== us);
+      return { us, them, home: us?.homeAway === "home" };
+    };
+    const logo = tm => tm.logos?.[0]?.href || `https://a.espncdn.com/i/teamlogos/nhl/500/${(tm.abbreviation || "").toLowerCase()}.png`;
+    let lastHtml = "", nextHtml = "";
+    if (last) {
+      const { us, them, home } = sides(last), c = last.competitions[0];
+      const res = us.winner ? "W" : "L";
+      const extra = (c.status.type.shortDetail || "").replace(/Final\/?/, "").trim();
+      lastHtml = `<div class="lg clk" data-nhl="${esc(last.id)}"><div class="k">Last game <span class="more">· details ›</span></div>
+        <div class="v"><span class="pill ${res}">${res}</span> ${esc(us.score?.displayValue)}–${esc(them.score?.displayValue)}
+          ${home ? "vs" : "@"} <img src="${esc(logo(them.team))}" alt="">${esc(them.team.abbreviation)}${extra ? ` <span class="s">${esc(extra)}</span>` : ""}</div>
+        <div class="s">${fmtDay(new Date(last.date))}</div></div>`;
+    }
+    if (next) {
+      const { them, home } = sides(next), c = next.competitions[0], d = new Date(next.date);
+      const live = c.status.type.state === "in", isToday = d.toDateString() === new Date().toDateString();
+      const tv = (c.broadcasts || []).map(b => b.media?.shortName).filter(Boolean).slice(0, 2).join(", ");
+      nextHtml = `<div class="lg clk" data-nhl="${esc(next.id)}"><div class="k">${live ? "Live now" : isToday ? "Tonight" : "Next game"} <span class="more">· details ›</span></div>
+        <div class="v">${home ? "vs" : "@"} <img src="${esc(logo(them.team))}" alt="">${esc(them.team.shortDisplayName || them.team.displayName)}</div>
+        <div class="s">${isToday ? "" : fmtDay(d) + " · "}${fmtTime(d)}${tv ? " · " + esc(tv) : ""}</div></div>`;
+    }
+    setBody("leafs", `<div class="leafs"><img src="https://a.espncdn.com/i/teamlogos/nhl/500-dark/tor.png" alt="">
+      <div><div class="name">Maple Leafs</div>
+        <div class="rec"><b>${st.wins ?? "?"}-${st.losses ?? "?"}-${st.otLosses ?? 0}</b> · ${st.points ?? "?"} pts</div>
+        ${streak ? `<div class="rec">Streak <span class="pill ${streak[0]}">${streak}</span></div>` : ""}</div>
+      <div class="games2">${lastHtml}${nextHtml}</div></div>`);
+  } catch (e) { setBody("leafs", `<div class="err" style="color:#fff">Couldn't load Maple Leafs: ${esc(e.message)}</div>`); }
+}
+
+// Leafs stories first (ESPN team news + Google News), then the rest of the league.
+async function loadNhlNews() {
+  try {
+    const espn = u => fetch(u, { cache: "no-store" }).then(r => r.json()).then(d => (d.articles || []).map(a => {
+      const imgs = a.images || [];
+      const img = (imgs.find(i => i.type !== "stitcher") || imgs[0])?.url || "";
+      return { title: a.headline, link: a.links?.web?.href, date: new Date(a.published), source: "ESPN", image: img };
+    }));
+    const [leafsEspn, leafsG, league] = await Promise.allSettled([
+      espn("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?team=21&limit=10"),
+      fetchFeed(gnews('"Maple Leafs"')),
+      espn("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=15")
+    ]);
+    const val = r => r.status === "fulfilled" ? r.value : [];
+    const isLeafs = i => /leafs|toronto/i.test(i.title || "");
+    const keep = dedupe();
+    let leafs = [...val(leafsEspn).filter(isLeafs), ...val(leafsG)].filter(keep).sort((a, b) => b.date - a.date).slice(0, 5);
+    leafs.forEach(i => i.leafs = true);
+    const rest = val(league).filter(keep).sort((a, b) => b.date - a.date);
+    if (!leafs.length && !rest.length) throw new Error("no stories");
+    // Lead photo: newest Leafs story with an image, otherwise the newest league one.
+    const lead = leafs.find(i => i.image) || rest.find(i => i.image);
+    let all = [...leafs, ...rest];
+    if (lead) { lead.isLead = true; all = [lead, ...all.filter(i => i !== lead)]; }
+    setBody("nhlnews", newsList(all));
+  } catch (e) { setBody("nhlnews", `<div class="err">Couldn't load NHL news: ${esc(e.message)}</div>`); }
+}
+
+// ---------- PWHL (league's HockeyTech feed, via the helper) ----------
+const PWHL_FEED = "https://lscluster.hockeytech.com/feed/index.php?feed=modulekit&view=scorebar&client_code=pwhl" +
+  "&key=694cfeed58c932ee&lang=en&fmt=json&numberofdaysahead=30&numberofdaysback=3";
+let pwhlGames;
+function pwhlCard(g, showDate) {
+  const final = /final/i.test(g.GameStatusString), pre = g.GameStatus === "1";
+  const hg = +g.HomeGoals, vg = +g.VisitorGoals;
+  const row = (logo, code, goals, won) => `<div class="team ${final ? (won ? "win" : "lose") : ""}">
+      ${logo ? `<img src="${esc(logo)}" alt="">` : ""}<span class="ab">${esc(code)}</span><span class="sc">${pre ? "" : esc(goals)}</span></div>`;
+  const when = new Date(g.GameDateISO8601);
+  const status = pre ? (showDate ? fmtDay(when) + " · " : "") + fmtTime(when)
+    : g.GameStatusString + (final ? "" : g.GameClock ? " · " + g.GameClock : "");
+  return `<div class="game" data-pwhl="${esc(g.ID)}" title="Click for game details">${row(g.VisitorLogo, g.VisitorCode, vg, vg > hg)}${row(g.HomeLogo, g.HomeCode, hg, hg > vg)}
+    <div class="gst ${!pre && !final ? "live" : ""}">${esc(status)}</div></div>`;
+}
+async function loadPwhlScores() {
+  try {
+    const games = await pwhlGames;
+    const cutoff = Date.now() - 3 * 864e5;
+    const recent = games.filter(g => g.GameStatus !== "1" && new Date(g.GameDateISO8601) > cutoff);
+    const upcoming = games.filter(g => g.GameStatus === "1" && new Date(g.GameDateISO8601) > Date.now() - 6 * 36e5);
+    const today = new Date().toDateString();
+    const todays = upcoming.filter(g => new Date(g.GameDateISO8601).toDateString() === today);
+    const later = upcoming.filter(g => !todays.includes(g)).slice(0, 3);
+    let html = "";
+    if (recent.length) html += `<div class="slabel">Results</div><div class="games">${recent.map(g => pwhlCard(g)).join("")}</div>`;
+    if (todays.length) html += `<div class="slabel">Today</div><div class="games">${todays.map(g => pwhlCard(g)).join("")}</div>`;
+    if (later.length) html += `<div class="slabel">Coming up</div><div class="games">${later.map(g => pwhlCard(g, true)).join("")}</div>`;
+    setBody("pwhlscores", html || '<div class="none">No games scheduled in the next month.</div>');
+  } catch (e) { setBody("pwhlscores", `<div class="err">Couldn't load PWHL scores: ${esc(e.message)}</div>`); }
+}
+// Put the matching team's logo next to each PWHL headline.
+async function pwhlLogos(items) {
+  let games = [];
+  try { games = await pwhlGames; } catch {}
+  const teams = new Map();
+  for (const g of games) {
+    teams.set(g.HomeNickname, g.HomeLogo); teams.set(g.HomeCity, g.HomeLogo);
+    teams.set(g.VisitorNickname, g.VisitorLogo); teams.set(g.VisitorCity, g.VisitorLogo);
+  }
+  const names = [...teams.keys()].filter(n => n && n.length > 2);
+  for (const i of items) {
+    const hit = names.find(n => (i.title || "").toLowerCase().includes(n.toLowerCase()));
+    i.icon = hit ? teams.get(hit) : "";
+  }
+}
+
+// ---------- Game deep dive (click a Leafs / NHL / PWHL game) ----------
+let modalTimer;
+function closeGame() { $("gm").hidden = true; clearInterval(modalTimer); document.body.style.overflow = ""; }
+addEventListener("keydown", e => { if (e.key === "Escape") closeGame(); });
+document.addEventListener("click", e => {
+  if (e.target.id === "gm" || e.target.closest("[data-close]")) return closeGame();
+  const n = e.target.closest("[data-nhl]"), p = e.target.closest("[data-pwhl]");
+  if (n) openGame("nhl", n.dataset.nhl); else if (p) openGame("pwhl", p.dataset.pwhl);
+});
+async function getJson(url) {
+  try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch {}
+  return JSON.parse(await fetchText(url));
+}
+async function openGame(kind, id) {
+  $("gm").hidden = false; document.body.style.overflow = "hidden";
+  clearInterval(modalTimer);
+  $("gmbody").innerHTML = '<div class="loading">Loading game…</div>';
+  const render = async first => {
+    try {
+      const r = kind === "nhl" ? await nhlDetail(id) : await pwhlDetail(id);
+      if ($("gm").hidden) return false;
+      const sc = $("gmscroll").scrollTop;
+      $("gmbody").innerHTML = r.html; $("gmscroll").scrollTop = sc;
+      return r.live;
+    } catch (e) {
+      if (first) $("gmbody").innerHTML = `<div class="err">Couldn't load game details: ${esc(e.message)}</div>`;
+      return !first;
+    }
+  };
+  if (await render(true)) {   // live game: refresh every 30 seconds while open
+    modalTimer = setInterval(async () => { if (!(await render(false))) clearInterval(modalTimer); }, 30000);
+  }
+}
+
+const secs = t => { const [m, s] = String(t || "0:0").split(":").map(Number); return (m || 0) * 60 + (s || 0); };
+const card = (title, html) => `<div class="card"><h3>${title}</h3>${html}</div>`;
+function statBar(label, a, b, ta = a, tb = b) {
+  const na = +a || 0, nb = +b || 0, t = na + nb || 1;
+  return `<div class="sb"><span class="l ${na > nb ? "lead" : ""}">${esc(ta)}</span><div class="mid"><div class="lab">${esc(label)}</div>
+    <div class="bar"><i style="width:${na / t * 100}%;background:var(--ca)"></i><i style="width:${nb / t * 100}%;background:var(--cb)"></i></div></div>
+    <span class="r ${nb > na ? "lead" : ""}">${esc(tb)}</span></div>`;
+}
+const statHead = (a, b) => `<div class="sbh"><span><i style="background:var(--ca)"></i>${esc(a)}</span><span>${esc(b)}<i style="background:var(--cb);margin:0 0 0 6px"></i></span></div>`;
+const chip = (t, c = "") => `<span class="chip ${c}">${t}</span>`;
+const imgOk = (src, cls = "") => src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : "";
+
+// Half-rink shot map: every shot is drawn at the end of the rink the team was attacking.
+function rinkMap(points, color, title) {
+  const dots = points.map(p => {
+    let x = p.x, y = p.y; if (x < 0) { x = -x; y = -y; }
+    const cy = y + 42.5, tip = `<title>${esc(p.tip)}</title>`;
+    if (p.kind === "goal") return `<circle cx="${x}" cy="${cy}" r="3.4" fill="${color}" stroke="#fff" stroke-width="1.1">${tip}</circle>`;
+    if (p.kind === "miss") return `<circle cx="${x}" cy="${cy}" r="1.7" fill="none" stroke="${color}" stroke-width=".8" opacity=".85">${tip}</circle>`;
+    return `<circle cx="${x}" cy="${cy}" r="1.9" fill="${color}" opacity=".7">${tip}</circle>`;
+  }).join("");
+  const ln = "stroke='currentColor' fill='none' stroke-opacity='.28' stroke-width='.6'";
+  return `<div><div class="mt">${esc(title)}</div><svg viewBox="-2 -2 104 89" style="color:var(--ink)">
+    <path d="M0 0H72A28 28 0 0 1 100 28V57A28 28 0 0 1 72 85H0Z" ${ln}/>
+    <line x1="25" y1="0" x2="25" y2="85" stroke="#4a78c2" stroke-width="1.2" opacity=".55"/>
+    <line x1="89" y1="3" x2="89" y2="82" stroke="#d0453a" stroke-width=".8" opacity=".6"/>
+    <circle cx="69" cy="20.5" r="15" ${ln}/><circle cx="69" cy="64.5" r="15" ${ln}/><circle cx="89" cy="42.5" r="6" ${ln}/>
+    <rect x="89" y="39.5" width="3" height="6" ${ln}/>${dots}</svg></div>`;
+}
+
+async function nhlDetail(id) {
+  const j = await getJson(`https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=${id}`);
+  const comp = j.header.competitions[0], st = comp.status.type;
+  const [A, B] = [...comp.competitors].sort((a, b) => a.homeAway === "away" ? -1 : 1);
+  const byId = { [A.id]: A, [B.id]: B };
+  const pre = st.state === "pre", live = st.state === "in";
+  const when = new Date(comp.date);
+  const logo = c => c.team.logos?.[0]?.href || c.team.logo || `https://a.espncdn.com/i/teamlogos/nhl/500/${c.team.abbreviation.toLowerCase()}.png`;
+  const rec = c => c.record?.[0]?.summary || "";
+  const abbr = c => c.team.abbreviation;
+  const teamBox = c => `<div class="gt"><img src="${esc(logo(c))}" alt=""><div><div class="gn">${esc(c.team.displayName)}</div><div class="gr">${esc(rec(c))}</div></div></div>`;
+  const mid = pre
+    ? `<div class="gs"><div class="gtime">${fmtTime(when)}</div><div class="gstat">${fmtDay(when)}</div></div>`
+    : `<div class="gs"><span class="${+A.score > +B.score ? "w" : ""}">${esc(A.score)}</span><span class="dash">–</span><span class="${+B.score > +A.score ? "w" : ""}">${esc(B.score)}</span>
+       <div class="gstat ${live ? "live" : ""}">${live ? "● " : ""}${esc(st.shortDetail)}</div></div>`;
+  const venue = j.gameInfo?.venue, series = j.seasonseries?.[0]?.summary;
+  const tv = (j.broadcasts || []).map(b => b.media?.shortName).filter(Boolean).join(", ");
+  const art = j.article;
+  let html = `<div class="gh">${teamBox(A)}${mid}${teamBox(B)}</div>
+    <div class="gmeta">${[venue?.fullName && "📍 " + venue.fullName + (venue.address?.city ? ", " + venue.address.city : ""),
+      j.gameInfo?.attendance && "👥 " + Number(j.gameInfo.attendance).toLocaleString(), tv && "📺 " + tv, series && "🏒 " + series]
+      .filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("")}</div>
+    ${art?.headline && !pre ? `<div class="story"><b>${esc(art.headline)}</b>${art.links?.web?.href ? ` <a href="${esc(art.links.web.href)}" target="_blank" rel="noopener">Full recap ›</a>` : ""}</div>` : ""}`;
+
+  // ----- Preview of a game that hasn't started -----
+  if (pre) {
+    const od = j.pickcenter?.[0];
+    const inj = (j.injuries || []).map(t => {
+      const list = (t.injuries || []).slice(0, 8).map(i => `<div class="muted"><b>${esc(i.athlete?.displayName || "")}</b> — ${esc(i.status || "")}${i.details?.type ? " · " + esc(i.details.type) : ""}</div>`).join("");
+      return `<div style="margin-bottom:8px"><b>${esc(t.team?.displayName || "")}</b>${list || '<div class="muted">No injuries listed.</div>'}</div>`;
+    }).join("");
+    const meet = (j.seasonseries?.[0]?.events || []).map(e => `<div class="muted">${esc([e.shortName, e.score, e.date ? fmtDay(new Date(e.date)) : ""].filter(Boolean).join(" · "))}</div>`).join("");
+    html += `<div class="gmg"><div>${card("Matchup", `<div>${esc(series || "First meeting of the season")}</div>${meet}
+        ${od ? `<div class="muted" style="margin-top:6px">Line: ${esc(od.details || "")}${od.overUnder ? " · O/U " + esc(od.overUnder) : ""}</div>` : ""}`)}</div>
+      <div>${card("Injuries", inj || '<div class="muted">None listed.</div>')}</div></div>
+      <div class="gfoot">Full box score, shot map and player stats appear once the game starts.</div>`;
+    return { html, live: false };
+  }
+
+  // ----- Box score pieces -----
+  const plays = j.plays || [];
+  const bx = {}; (j.boxscore?.teams || []).forEach(t => bx[t.team.abbreviation] = Object.fromEntries((t.statistics || []).map(s => [s.label, s.displayValue])));
+  const sv = (c, l) => bx[abbr(c)]?.[l] ?? "0";
+  const nP = Math.max(A.linescores?.length || 0, B.linescores?.length || 0, 3);
+  const maxPlayPeriod = Math.max(0, ...plays.map(p => p.period?.number || 0));
+  const hd = n => Array.from({ length: n }, (_, i) => i < 3 ? i + 1 : i === 3 ? "OT" : "SO");
+  const sog = {}; plays.filter(p => /^(Shot|Goal)$/.test(p.type?.text)).forEach(p => {
+    const k = p.team?.id; (sog[k] ||= {})[p.period.number] = (sog[k][p.period.number] || 0) + 1; });
+  const lineRows = c => `<tr><td>${imgOk(logo(c))}${esc(abbr(c))}</td>${hd(nP).map((_, i) => `<td>${esc(c.linescores?.[i]?.displayValue ?? "–")}</td>`).join("")}<td class="tot">${esc(c.score)}</td><td>${esc(sv(c, "Shots"))}</td></tr>`;
+  const nS = Math.max(nP, maxPlayPeriod);
+  const sogRows = c => `<tr><td>${imgOk(logo(c))}${esc(abbr(c))}</td>${hd(nS).map((_, i) => `<td>${sog[c.id]?.[i + 1] ?? 0}</td>`).join("")}<td class="tot">${Object.values(sog[c.id] || {}).reduce((a, b) => a + b, 0)}</td></tr>`;
+  const linescore = card("Score by period", `<table class="ls"><tr><th></th>${hd(nP).map(h => `<th>${h}</th>`).join("")}<th>T</th><th>SOG</th></tr>${lineRows(A)}${lineRows(B)}</table>`) +
+    card("Shots on goal by period", `<table class="ls"><tr><th></th>${hd(nS).map(h => `<th>${h}</th>`).join("")}<th>T</th></tr>${sogRows(A)}${sogRows(B)}</table>`);
+  const ppTxt = c => `${sv(c, "Power Play Goals")}/${sv(c, "Power Play Opportunities")}`;
+  const stats = card("Team stats", statHead(abbr(A), abbr(B)) +
+    statBar("Shots on goal", sv(A, "Shots"), sv(B, "Shots")) +
+    statBar("Hits", sv(A, "Hits"), sv(B, "Hits")) +
+    statBar("Blocked shots", sv(A, "Blocked Shots"), sv(B, "Blocked Shots")) +
+    statBar("Faceoff win %", sv(A, "Faceoff Win Percent"), sv(B, "Faceoff Win Percent"), sv(A, "Faceoff Win Percent") + "%", sv(B, "Faceoff Win Percent") + "%") +
+    statBar("Power play (goals/chances)", sv(A, "Power Play Goals"), sv(B, "Power Play Goals"), ppTxt(A), ppTxt(B)) +
+    statBar("Giveaways", sv(A, "Giveaways"), sv(B, "Giveaways")) +
+    statBar("Takeaways", sv(A, "Takeaways"), sv(B, "Takeaways")) +
+    statBar("Penalty minutes", sv(A, "Penalty Minutes"), sv(B, "Penalty Minutes")));
+
+  const goals = plays.filter(p => p.scoringPlay).map(p => {
+    const sc = p.participants?.find(x => x.type === "scorer"), as = (p.participants || []).filter(x => x.type === "assister");
+    const s = p.strength?.abbreviation || "", t = byId[p.team?.id];
+    return `<div class="ev"><div class="when">${esc(p.period.displayValue)}<br>${esc(p.clock.displayValue)}</div>${t ? imgOk(logo(t), "tl") : "<span></span>"}
+      <div class="who"><div><b>${esc(sc?.athlete?.displayName || p.text)}</b>${sc?.ytdGoals ? ` <span class="muted">(${sc.ytdGoals})</span>` : ""}
+        ${/power/.test(s) ? chip("PP", "pp") : /short/.test(s) ? chip("SH", "sh") : ""}${/empty net/i.test(p.text) ? chip("EN", "en") : ""}</div>
+        <div class="muted">${as.length ? "Assists: " + as.map(a => esc(a.athlete.displayName)).join(", ") : "Unassisted"}</div></div>
+      <div class="sc">${esc(p.awayScore)}–${esc(p.homeScore)}</div></div>`;
+  }).join("");
+  const pens = plays.filter(p => p.type?.penaltyMinutes).map(p => {
+    const t = byId[p.team?.id];
+    return `<div class="ev"><div class="when">${esc(p.period.displayValue)}<br>${esc(p.clock.displayValue)}</div>${t ? imgOk(logo(t), "tl") : "<span></span>"}
+      <div class="who">${esc(p.text)}</div><div class="muted">${esc(p.type.penaltyMinutes)} min</div></div>`;
+  }).join("");
+
+  const pts = c => plays.filter(p => p.team?.id === c.id && p.coordinate && Math.abs(p.coordinate.x) <= 100 && Math.abs(p.coordinate.y) <= 43 && /^(Shot|Goal|Missed)$/.test(p.type?.text))
+    .map(p => ({ x: p.coordinate.x, y: p.coordinate.y, kind: p.type.text === "Goal" ? "goal" : p.type.text === "Missed" ? "miss" : "shot",
+                 tip: `${p.participants?.[0]?.athlete?.displayName || ""} · ${p.period.displayValue} ${p.clock.displayValue} · ${p.type.text}` }));
+  const maps = card("Shot map", `<div class="maps">${rinkMap(pts(A), "var(--ca)", abbr(A) + " shots")}${rinkMap(pts(B), "var(--cb)", abbr(B) + " shots")}</div>
+    <div class="sbk"><span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="currentColor" stroke="#fff"/></svg> Goal</span>
+    <span><svg width="12" height="12"><circle cx="6" cy="6" r="3" fill="currentColor" opacity=".7"/></svg> On goal</span>
+    <span><svg width="12" height="12"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor"/></svg> Missed net</span><span>Hover a dot for the shooter</span></div>`);
+
+  html += `<div class="gmg"><div>${linescore}${stats}</div>
+    <div>${card("Scoring", goals || '<div class="muted">No goals.</div>')}${card("Penalties", pens || '<div class="muted">No penalties.</div>')}${maps}</div></div>`;
+
+  // ----- Players (Leafs first) -----
+  const ordered = [...(j.boxscore?.players || [])].sort((a, b) => (b.team.abbreviation === FAV) - (a.team.abbreviation === FAV));
+  const playerCards = ordered.map(tp => {
+    const sk = [], gl = [];
+    for (const g of tp.statistics || []) {
+      const ix = Object.fromEntries((g.labels || []).map((l, i) => [l, i]));
+      for (const a of g.athletes || []) {
+        const v = k => a.stats?.[ix[k]];
+        if (g.name === "goalies") gl.push({ n: a.athlete.shortName || a.athlete.displayName, SA: v("SA"), GA: v("GA"), SV: v("SV"), P: v("SV%"), T: v("TOI") });
+        else if (g.name !== "skaters") sk.push({ n: a.athlete.shortName || a.athlete.displayName, j: a.athlete.jersey, G: +v("G") || 0, A: +v("A") || 0, S: v("S"), pm: v("+/-"), HT: v("HT"), BS: v("BS"), T: v("TOI") });
+      }
+    }
+    sk.sort((a, b) => secs(b.T) - secs(a.T));
+    const c = byId[Object.keys(byId).find(k => byId[k].team.abbreviation === tp.team.abbreviation)] || A;
+    const rows = sk.map(p => `<tr class="${p.G + p.A ? "pts" : ""}"><td>${p.j ? `<span class="muted">${esc(p.j)}</span> ` : ""}${esc(p.n)}</td><td>${p.G}</td><td>${p.A}</td><td>${p.G + p.A}</td><td>${esc(p.S ?? "")}</td><td class="d">${esc(p.pm ?? "")}</td><td class="d">${esc(p.HT ?? "")}</td><td class="d">${esc(p.BS ?? "")}</td><td class="d">${esc(p.T ?? "")}</td></tr>`).join("");
+    const grows = gl.map(g => `<tr><td>${esc(g.n)}</td><td>${esc(g.SA)}</td><td>${esc(g.GA)}</td><td>${esc(g.SV)}</td><td>${esc(g.P)}</td><td class="d">${esc(g.T)}</td></tr>`).join("");
+    return card(`${imgOk(logo(c))} ${esc(tp.team.displayName)} — skaters`, `<table class="pt"><tr><th>Player</th><th>G</th><th>A</th><th>P</th><th>S</th><th>+/-</th><th>HIT</th><th>BLK</th><th>TOI</th></tr>${rows}</table>
+      <h3 style="margin-top:12px">Goalies</h3><table class="pt"><tr><th>Goalie</th><th>SA</th><th>GA</th><th>SV</th><th>SV%</th><th>TOI</th></tr>${grows}</table>`);
+  }).join("");
+  html += `<div class="gmg">${playerCards.split('<div class="card">').filter(Boolean).map(c => `<div><div class="card">${c}</div></div>`).join("")}</div>
+    <div class="gfoot">Data: ESPN${live ? " · refreshing every 30 seconds" : ""}</div>`;
+  return { html, live };
+}
+
+async function pwhlDetail(id) {
+  const [txt, games] = await Promise.all([
+    fetchText(`https://lscluster.hockeytech.com/feed/index.php?feed=gc&tab=gamesummary&game_id=${encodeURIComponent(id)}&key=694cfeed58c932ee&client_code=pwhl&lang=en&fmt=json`),
+    pwhlGames.catch(() => [])
+  ]);
+  const g = JSON.parse(txt).GC.Gamesummary, sc = games.find(x => x.ID === String(id)) || {};
+  const V = g.visitor, H = g.home;
+  const lg = t => `https://assets.leaguestat.com/pwhl/logos/50x50/${t.team_id || t.id}.png`;
+  const code = t => t.team_code || t.code;
+  const nm = t => t.name || `${t.city} ${t.nickname}`;
+  const pre = sc.GameStatus === "1", final = /final/i.test(sc.GameStatusString || g.status_value || "");
+  const live = !!sc.GameStatus && !pre && sc.GameStatus !== "4";
+  const when = new Date(g.game_date_iso_8601 || sc.GameDateISO8601);
+  const recTxt = p => sc[p + "Wins"] != null ? `${sc[p + "Wins"]}-${sc[p + "RegulationLosses"]}-${(+sc[p + "OTLosses"] || 0) + (+sc[p + "ShootoutLosses"] || 0)}` : "";
+  const sum = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
+  const gv = sum(g.goalsByPeriod?.visitor), gh = sum(g.goalsByPeriod?.home);
+  const teamBox = (t, p) => `<div class="gt"><img src="${esc(lg(t))}" alt=""><div><div class="gn">${esc(nm(t))}</div><div class="gr">${esc(recTxt(p))}</div></div></div>`;
+  const status = sc.GameStatusString || g.status_value || "";
+  const mid = pre
+    ? `<div class="gs"><div class="gtime">${fmtTime(when)}</div><div class="gstat">${fmtDay(when)}</div></div>`
+    : `<div class="gs"><span class="${gv > gh ? "w" : ""}">${gv}</span><span class="dash">–</span><span class="${gh > gv ? "w" : ""}">${gh}</span>
+       <div class="gstat ${live ? "live" : ""}">${live ? "● " : ""}${esc(status)}${live && sc.GameClock ? " · " + esc(sc.GameClock) : ""}</div></div>`;
+  let html = `<div class="gh">${teamBox(V, "Visitor")}${mid}${teamBox(H, "Home")}</div>
+    <div class="gmeta">${[g.venue && "📍 " + g.venue, g.game_date && "🗓 " + g.game_date].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("")}
+    ${sc.TicketUrl ? `<span><a href="${esc(sc.TicketUrl)}" target="_blank" rel="noopener">🎟 Tickets</a></span>` : ""}</div>`;
+  if (pre) {
+    html += `<div class="gmg"><div>${card("Matchup", `<div>${esc(nm(V))} at ${esc(nm(H))}</div><div class="muted">Records: ${esc(code(V))} ${esc(recTxt("Visitor"))} · ${esc(code(H))} ${esc(recTxt("Home"))} (W-L-OTL)</div>`)}</div><div></div></div>
+      <div class="gfoot">Box score, goals and player stats appear once the game starts.</div>`;
+    return { html, live: false };
+  }
+
+  const per = Object.values(g.periods || {});
+  const row = (t, side) => `<tr><td>${imgOk(lg(t))}${esc(code(t))}</td>${per.map(p => `<td>${g.goalsByPeriod?.[side]?.[p.id] ?? 0}</td>`).join("")}<td class="tot">${side === "visitor" ? gv : gh}</td><td>${g.totalShots?.[side] ?? 0}</td></tr>`;
+  const srow = (t, side) => `<tr><td>${imgOk(lg(t))}${esc(code(t))}</td>${per.map(p => `<td>${g.shotsByPeriod?.[side]?.[p.id] ?? 0}</td>`).join("")}<td class="tot">${g.totalShots?.[side] ?? 0}</td></tr>`;
+  const ph = per.map(p => `<th>${esc(p.short_name)}</th>`).join("");
+  const fo = s => g.totalFaceoffs?.[s]?.att ? Math.round(g.totalFaceoffs[s].won / g.totalFaceoffs[s].att * 100) : 0;
+  const pp = s => `${g.powerPlayGoals?.[s] ?? 0}/${g.powerPlayCount?.[s] ?? 0}`;
+  const left = card("Score by period", `<table class="ls"><tr><th></th>${ph}<th>T</th><th>SOG</th></tr>${row(V, "visitor")}${row(H, "home")}</table>`) +
+    card("Shots on goal by period", `<table class="ls"><tr><th></th>${ph}<th>T</th></tr>${srow(V, "visitor")}${srow(H, "home")}</table>`) +
+    card("Team stats", statHead(code(V), code(H)) +
+      statBar("Shots on goal", g.totalShots?.visitor, g.totalShots?.home) +
+      statBar("Hits", g.totalHits?.visitor, g.totalHits?.home) +
+      statBar("Faceoff win %", fo("visitor"), fo("home"), fo("visitor") + "%", fo("home") + "%") +
+      statBar("Power play (goals/chances)", g.powerPlayGoals?.visitor, g.powerPlayGoals?.home, pp("visitor"), pp("home")) +
+      statBar("Penalty minutes", g.pimTotal?.visitor, g.pimTotal?.home));
+
+  const nameOf = p => p && p.player_id ? `${p.first_name} ${p.last_name}` : "";
+  const run = { 0: 0, 1: 0 };
+  const goals = [...(g.goals || [])].sort((a, b) => (+a.period_id - +b.period_id) || (secs(a.time) - secs(b.time))).map(x => {
+    run[x.home === "1" ? 1 : 0]++;
+    const t = x.home === "1" ? H : V, as = [x.assist1_player, x.assist2_player].map(nameOf).filter(Boolean);
+    const pn = (g.periods?.[x.period_id]?.short_name) || x.period_id;
+    return `<div class="ev"><div class="when">${esc(pn)}<br>${esc(x.time)}</div>${imgOk(lg(t), "tl")}
+      <div class="who"><div><b>${esc(nameOf(x.goal_scorer))}</b> <span class="muted">(${esc(x.scorer_goal_num)})</span>
+        ${x.power_play === "1" ? chip("PP", "pp") : ""}${x.short_handed === "1" ? chip("SH", "sh") : ""}${x.empty_net === "1" ? chip("EN", "en") : ""}${x.game_winning === "1" ? chip("GWG", "gw") : ""}${x.penalty_shot === "1" ? chip("PS") : ""}</div>
+        <div class="muted">${as.length ? "Assists: " + esc(as.join(", ")) : "Unassisted"}</div></div>
+      <div class="sc">${run[0]}–${run[1]}</div></div>`;
+  }).join("");
+  const pens = (g.penalties || []).map(x => {
+    const who = x.player_penalized_info, t = x.home === "1" ? H : V;
+    return `<div class="ev"><div class="when">${esc(x.period || "")}</div>${imgOk(lg(t), "tl")}
+      <div class="who"><b>${esc(nameOf(who))}</b> <span class="muted">${esc(x.lang_penalty_description || "")}</span></div><div class="muted">${esc(x.minutes_formatted || "")}</div></div>`;
+  }).join("");
+  const stars = (g.mvps || []).map((m, i) => {
+    const t = m.home ? H : V;
+    return `<div class="ev" style="grid-template-columns:34px 26px 1fr"><div class="when">${["★","★★","★★★"][2 - i] ? ["1st","2nd","3rd"][i] : ""}</div>${imgOk(lg(t), "tl")}<div><b>${esc(m.first_name)} ${esc(m.last_name)}</b> <span class="muted">#${esc(m.jersey_number)} ${esc(code(t))}</span></div></div>`;
+  }).join("");
+  const right = (stars ? card("Three stars", stars) : "") + card("Scoring", goals || '<div class="muted">No goals.</div>') +
+    card("Penalties", pens || '<div class="muted">No penalties.</div>');
+  html += `<div class="gmg"><div>${left}</div><div>${right}</div></div>`;
+
+  // ----- Players and goalies -----
+  const teamCard = (t, side, lineup) => {
+    const pl = (lineup?.players || []).filter(p => (+p.goals || 0) + (+p.assists || 0) + (+p.shots || 0) + (+p.pim || 0) > 0)
+      .sort((a, b) => ((+b.goals + +b.assists) - (+a.goals + +a.assists)) || (+b.shots - +a.shots)).slice(0, 12);
+    const rows = pl.map(p => `<tr class="${+p.goals + +p.assists ? "pts" : ""}"><td><span class="muted">${esc(p.jersey_number)}</span> ${esc(p.first_name[0])}. ${esc(p.last_name)}</td><td>${+p.goals || 0}</td><td>${+p.assists || 0}</td><td>${(+p.goals || 0) + (+p.assists || 0)}</td><td>${+p.shots || 0}</td><td class="d">${+p.pim || 0}</td></tr>`).join("");
+    const gl = (g.goalies?.[side] || []).filter(x => +x.secs > 0).map(x => {
+      const sa = +x.shots_against || 0, s = +x.saves || 0;
+      return `<tr><td>${esc(x.first_name[0])}. ${esc(x.last_name)}</td><td>${sa}</td><td>${+x.goals_against || 0}</td><td>${s}</td><td>${sa ? (s / sa).toFixed(3).replace(/^0/, "") : "–"}</td><td class="d">${esc(x.secs_mmss || "")}</td></tr>`;
+    }).join("");
+    return `<div>${card(`${imgOk(lg(t))} ${esc(nm(t))}`, `<table class="pt"><tr><th>Skater</th><th>G</th><th>A</th><th>P</th><th>S</th><th>PIM</th></tr>${rows}</table>
+      <h3 style="margin-top:12px">Goalies</h3><table class="pt"><tr><th>Goalie</th><th>SA</th><th>GA</th><th>SV</th><th>SV%</th><th>TOI</th></tr>${gl}</table>`)}</div>`;
+  };
+  html += `<div class="gmg">${teamCard(V, "visitor", g.visitor_team_lineup)}${teamCard(H, "home", g.home_team_lineup)}</div>
+    <div class="gfoot">Data: PWHL / HockeyTech${live ? " · refreshing every 30 seconds" : ""}</div>`;
+  return { html, live };
+}
+
+// ---------- Load everything ----------
+function loadAll() {
+  $("date").textContent = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  $("updated").textContent = "Updated " + fmtTime(new Date());
+  pwhlGames = fetchText(PWHL_FEED).then(t => JSON.parse(t).SiteKit.Scorebar || []);
+  loadWeather();
+  loadLeafs();
+  loadNhlScores();
+  loadNhlNews();
+  loadPwhlScores();
+  loadNews("btown", ["https://bsquarebulletin.com/feed/", gnews('"Bloomington" Indiana')]);
+  loadNews("canada", ["https://www.cbc.ca/webfeed/rss/rss-canada"]);
+  loadNews("pwhl", [gnews("PWHL")], { decorate: pwhlLogos });
+}
+
+// Opened straight from disk? Hop over to the helper's copy if it's running.
+if (location.protocol === "file:") {
+  fetch(HELPER + "/ping", { cache: "no-store" })
+    .then(r => { if (r.ok) location.replace(HELPER + "/"); else loadAll(); })
+    .catch(loadAll);
+} else {
+  loadAll();
+}
+</script>
+</body>
+</html>
