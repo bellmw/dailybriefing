@@ -3,9 +3,9 @@
 # (browsers block pages from reading RSS feeds on other sites directly).
 $port = 8765
 $root = $PSScriptRoot
-$allowedHosts = @('news.google.com', 'www.cbc.ca', 'bsquarebulletin.com', 'lscluster.hockeytech.com', 'site.api.espn.com')
+$allowedHosts = @('news.google.com', 'www.cbc.ca', 'bsquarebulletin.com', 'lscluster.hockeytech.com', 'site.api.espn.com', 'api-web.nhle.com')
 
-$imageHosts = @('i.cbc.ca', 'storage.ghost.io', 'bsquarebulletin.com')
+$imageHosts = @('i.cbc.ca', 'storage.ghost.io', 'bsquarebulletin.com', 'radar.weather.gov')
 
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$port/")
@@ -18,6 +18,23 @@ while ($listener.IsListening) {
     try {
         if ($req.Url.AbsolutePath -eq '/ping') {
             $bytes = [Text.Encoding]::UTF8.GetBytes('ok')
+        } elseif ($req.Url.AbsolutePath -eq '/calendar') {
+            # Your calendar's private ICS link(s) live in calendar.txt (one per line); this file is never uploaded to GitHub.
+            $cfg = Join-Path $root 'calendar.txt'
+            $urls = @()
+            if (Test-Path $cfg) { $urls = @(Get-Content $cfg | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }) }
+            if (-not $urls.Count) {
+                $res.StatusCode = 404; $bytes = [Text.Encoding]::UTF8.GetBytes('calendar not set up')
+            } else {
+                $text = ''
+                foreach ($u in $urls) {
+                    $u = $u -replace '^webcal://', 'https://'
+                    $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20
+                    $text += $(if ($r.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($r.Content) } else { $r.Content }) + "`r`n"
+                }
+                $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+                $res.ContentType = 'text/calendar; charset=utf-8'
+            }
         } elseif ($req.Url.AbsolutePath -eq '/img') {
             # Relays story photos from news sites that don't allow embedding elsewhere.
             $target = [Uri]$req.QueryString['url']
